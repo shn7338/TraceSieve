@@ -61,7 +61,7 @@ table,tbody,tr{display:block}thead{display:none}tr{padding:12px;border-top:1px s
 <details id="service"><summary>团队需要适配自己的字段或接入 CI？</summary>
 <p>单次试单参考价 599 元。按一套脱敏字段适配、交付本地检查脚本、用例与一轮同口径复测。每月多批交付可选规则维护，参考价 2,980 元/月，含一套格式、两次规则调整及回归报告。均需另行确认范围，不自动续费。</p>
 <p><a target="_blank" rel="noopener noreferrer" href="https://github.com/shn7338/TraceSieve/issues/new?title=Schema%20request&amp;body=请仅描述公开格式、预期检查项和批次数。不要粘贴真实数据、联系方式或凭据。">提交公开格式需求 ↗</a>　请仅写字段名、规则与批次，不要上传文件、联系方式或原始内容。项目由独立开发者使用 AI 辅助开发。</p></details>
-<footer>TraceSieve 1.0 · 迹检 <a href="https://github.com/shn7338/TraceSieve" rel="noreferrer">源代码与测试 ↗</a></footer>
+<footer>TraceSieve 1.1 · 迹检 <a href="https://github.com/shn7338/TraceSieve" rel="noreferrer">源代码与测试 ↗</a></footer>
 </main><script>
 /* ENGINE */
 const $=s=>document.querySelector(s)
@@ -108,5 +108,7 @@ $('#file').onchange=async e=>{
 }
 $('#reset').onclick=()=>{demo=true;raw=sample();$('#rule').value='basic';run()}
 $('#export').onclick=()=>download('tracesieve-'+(demo?'demo':'local')+'.csv','\uFEFF模式,行号,状态,轮次或用户步,动作,材料,来源,字节,失败,拦截码,提示码,说明\r\n'+data.rows.map(r=>[data.format,r.line,grade[r.grade],r.turns,r.calls,r.docs,r.sources,r.bytes,r.failed,r.block.join('|'),r.review.join('|'),r.block.concat(r.review).map(k=>issue[k]).join(' / ')].join(',')).join('\r\n'))
+$('nav a').onclick=()=>{$('#service').open=true}
+if(location.hash==='#service')$('#service').open=true
 $('#reset').click()
 </script></html>

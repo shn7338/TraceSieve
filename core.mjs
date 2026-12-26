@@ -14,7 +14,7 @@ export const issue={
  DUP:'单任务内有重复材料',STATUS:'任务状态缺失或未知',REASON:'缺少失败或部分成功原因',FINAL:'缺少最终结果',
  CALL:'工具名称、输入或状态缺失',OUTPUT:'成功调用无输出',LINK:'引用未指向成功读取的材料',SOURCE:'成功材料缺来源或正文',
  FAIL:'记录了未成功的调用',EMAIL:'疑似邮箱',PHONE:'疑似手机号',SECRET:'疑似凭据字段',PAIR:'对话顺序异常或内容不完整',
- LINEAGE:'父子记录引用缺失或冲突',STEPS:'步骤数量或编号不一致',ACTION:'动作缺失、编号重复或引用异常',CHILD:'前台委派没有子轨迹引用，需核实',META:'不支持的格式或缺少 ATIF 元数据',
+ CYCLE:'父级引用形成循环',LINEAGE:'父子记录引用缺失或冲突',STEPS:'步骤数量或编号不一致',ACTION:'动作缺失、编号重复或引用异常',CHILD:'前台委派没有子轨迹引用，需核实',META:'不支持的格式或缺少 ATIF 元数据',
  UNCERTAIN:'任务未正常完成',MISSING:'清单声明的记录缺失',NO_CALL:'没有工具记录',DOCID:'材料编号重复或缺失',UNKNOWN:'未识别的记录类型'
 }
 function item(line){
@@ -119,7 +119,7 @@ function atif(records,rows){
    const r=item(n);privacy(r,o);if(r.block.length)rows.push(r)
    continue
   }
-  if(!['trajectory','step'].includes(o.type)||!str(o.session_id)||!str(o.trajectory_id)){
+  if(!['trajectory','step'].includes(o.type)||(o.session_id!==undefined&&!str(o.session_id))||!str(o.trajectory_id)){
    const r=item(n);mark(r,'UNKNOWN');rows.push(r);continue
   }
   const g=group(o.session_id,o.trajectory_id,n),r=g.row
@@ -128,7 +128,7 @@ function atif(records,rows){
    if(g.info)mark(r,'DUP_ID')
    g.info=o.trajectory
    for(const t of list(g.info?.child_trajectory_ids))g.children.add(t)
-   if(g.info?.status!=='completed')mark(r,'UNCERTAIN',false)
+   if(g.info?.status!=null&&g.info.status!=='completed')mark(r,'UNCERTAIN',false)
    continue
   }
   const st=o.step
@@ -149,6 +149,22 @@ function atif(records,rows){
  }
  if(!meta||!groups.size||[...manifest].some(k=>!groups.has(k))){
   const r=item(records[0]?.[0]||1);mark(r,!meta?'META':'MISSING');rows.unshift(r)
+ }
+ // Walk every component, including those disconnected from a valid root.
+ const settled=new Set()
+ for(const start of groups.values()){
+  const path=new Map()
+  let cur=start
+  while(cur&&!settled.has(cur)&&!path.has(cur)){
+   path.set(cur,path.size)
+   const parent=cur.info?.parent_trajectory_id
+   cur=str(parent)?groups.get(id(cur.s,parent)):null
+  }
+  if(cur&&path.has(cur)){
+   const from=path.get(cur)
+   for(const [node,idx] of path)if(idx>=from)mark(node.row,'CYCLE')
+  }
+  for(const node of path.keys())settled.add(node)
  }
  for(const {row:r,info:t,steps,s,t:tid,children} of groups.values()){
   if(!t){mark(r,'MISSING');continue}

@@ -37,3 +37,7 @@ Run with Node.js 22+ from the project folder. No dependency installation require
 For field mapping, share only synthetic field names and the expected behavior in an issue. For ongoing rule changes, regression checks and custom batch integration, request a scope discussion. No live customer data is needed.
 
 AI-assisted development and testing. The example is synthetic. You may use the checker locally for internal evaluation. All other rights reserved.
+
+## Lineage example
+
+Save [cycle.jsonl](cycle.jsonl) and load it into the checker. A valid root appears first. The other two trajectories point at each other. The report should flag lines 4 and 6 with CYCLE. Follow each parent chain in its own session, including components unreachable from the root. A missing session ID gets a separate implicit scope. Use node fixture.mjs to regenerate the example. This is a deliberately inconsistent diagnostic input. For full validation use the official tooling.

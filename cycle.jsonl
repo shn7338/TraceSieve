@@ -1,0 +1,7 @@
+{"type":"meta","meta":{"schema_version":"ATIF-v2.0","document_type":"trajectories"}}
+{"session_id":"mock","trajectory_id":"root","type":"trajectory","trajectory":{"agent":{"name":"sample"},"status":"completed","step_count":1}}
+{"session_id":"mock","trajectory_id":"root","type":"step","step":{"step_id":1,"source":"user","content":[{"type":"text","text":"Synthetic fixture"}]}}
+{"session_id":"mock","trajectory_id":"A","type":"trajectory","trajectory":{"agent":{"name":"sample"},"status":"completed","step_count":1,"parent_trajectory_id":"B","parent_step_id":1}}
+{"session_id":"mock","trajectory_id":"A","type":"step","step":{"step_id":1,"source":"user","content":[{"type":"text","text":"Synthetic fixture"}]}}
+{"session_id":"mock","trajectory_id":"B","type":"trajectory","trajectory":{"agent":{"name":"sample"},"status":"completed","step_count":1,"parent_trajectory_id":"A","parent_step_id":1}}
+{"session_id":"mock","trajectory_id":"B","type":"step","step":{"step_id":1,"source":"user","content":[{"type":"text","text":"Synthetic fixture"}]}}

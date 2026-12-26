@@ -24,3 +24,12 @@ test('duplicate step',()=>assert(pack(meta,tr('a'),step('a'),step('a'))[0].block
 test('missing trajectory',()=>assert(pack(meta,step('a'))[0].block.includes('MISSING')))
 test('does not treat events as complete',()=>assert(pack({...meta,meta:{...meta.meta,document_type:'events'}},tr('a'),step('a')).some(r=>r.block.includes('META'))))
 test('null fields and hostile inputs',()=>assert.equal(check(t=>{t.calls=[null,{}];t.messages=[null];t.id='<a href="oops">'}).grade,'hold'))
+test('unscoped records share one implicit session',()=>assert(pack(meta,{...tr('a'),session_id:undefined},{...step('a'),session_id:undefined})[0].grade==='ok'))
+test('disconnected two-node cycle with a valid root and a tail',()=>{
+ const data=[meta]
+ for(const [k,parent] of [['root',null],['tail','a'],['a','b'],['b','a']])data.push(tr(k,{parent_trajectory_id:parent}),step(k))
+ assert.deepEqual(pack(...data).map(r=>r.block.includes('CYCLE')),[false,false,true,true])
+})
+test('self cycle',()=>assert(pack(meta,tr('a',{parent_trajectory_id:'a'}),step('a'))[0].block.includes('CYCLE')))
+test('same IDs in different sessions do not link',()=>assert(pack(meta,tr('p'),step('p'),{...tr('c',{parent_trajectory_id:'p'}),session_id:'two'},{...step('c'),session_id:'two'})[1].block.includes('LINEAGE')))
+test('truncated last line preserves prior records',()=>assert.deepEqual(audit([meta,tr('a'),step('a')].map(r=>JSON.stringify(r)).join('\n')+'\n{"').rows.map(r=>r.grade),['ok','hold']))

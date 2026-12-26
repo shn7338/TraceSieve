@@ -1,5 +1,7 @@
 # 迹检 · TraceSieve
 
+[Workflow QA demo](https://shn7338.github.io/TraceSieve/replay/) compares planned actions with observed outcomes in an anonymous JSONL test log. Open `replay/index.html` alongside `replay/audit.js` to use it offline. Run `node --test replay/test.cjs` to verify the checker. The demo uses synthetic data. It has no external service integrations.
+
 [直接试用 / Open the checker](https://shn7338.github.io/TraceSieve/) · [离线版 / Save index.html](https://raw.githubusercontent.com/shn7338/TraceSieve/main/index.html) · [公开反馈 / Request a schema](https://github.com/shn7338/TraceSieve/issues/new)
 
 Local, dependency-free preflight for agent trajectory deliveries. Detect missing evidence, duplicate documents, failed reads without explanations, and dangling parent/child references before manual review. Open the HTML locally, pick a JSONL file, then export a content-free CSV. No remote scripts or upload endpoint. The interface is in Chinese. Check codes are stable English identifiers.

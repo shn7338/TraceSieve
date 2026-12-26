@@ -1,0 +1,315 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>迹检 · TraceSieve | Agent 轨迹交付预检</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#122944;--sub:#556882;--line:#dae2ed;--green:#006a56;--blue:#2355c2}
+body{margin:0;font:15px/1.6 "Segoe UI","Microsoft YaHei",sans-serif;color:var(--ink);background:#f4f7fc}
+main,nav{width:min(1100px,92%);margin:auto}
+header{background:white;border-bottom:1px solid var(--line)}
+nav,section,.row,.actions,footer,.bar{display:flex;align-items:center;justify-content:space-between;gap:12px}
+nav{min-height:68px;flex-wrap:wrap;padding:10px 0}
+.brand{font-size:19px;font-weight:720;display:flex;align-items:center;gap:10px}
+.brand b,nav span{font-size:13px;letter-spacing:.04em}
+nav span{color:var(--green)}
+nav a,summary,a{color:var(--blue);font-weight:600;text-underline-offset:4px}
+h1,h2,p{margin:0}h1{font-size:clamp(26px,3.1vw,36px);letter-spacing:-.03em;line-height:1.32;margin-bottom:10px}
+h2{font-size:19px}p,small,footer{color:var(--sub)}small{font-size:13px}
+section{padding:36px 0 26px;flex-wrap:wrap}
+button,select,.pick{border:1px solid #bccbe0;background:white;border-radius:8px;padding:9px 14px;color:var(--ink);font:600 14px/1.45 inherit;font-family:inherit;font-size:14px;line-height:1.45;font-weight:600;cursor:pointer}
+select{max-width:100%}
+button:hover,.pick:hover{border-color:var(--blue);color:var(--blue)}.pick{background:#184ab7;color:white;border-color:#184ab7;padding:12px 24px}.pick:hover{background:#113c9b;color:white}
+.actions,.row{flex-wrap:wrap;justify-content:flex-start;gap:8px}
+.panel,details{border:1px solid var(--line);background:white;border-radius:14px;overflow:hidden;margin-bottom:18px}
+.bar{padding:16px 22px;flex-wrap:wrap}
+#msg{font-weight:600;color:var(--blue);overflow-wrap:anywhere}#msg.error{color:#a72c29}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line)}
+.stats button{border:0;border-radius:0;border-right:1px solid var(--line);padding:15px 24px;text-align:left;color:var(--sub);box-shadow:inset 0 -3px transparent}
+.stats button.on{background:#f1f6ff;box-shadow:inset 0 -3px var(--blue)}
+.stats button:last-child{border-right:0}
+strong{display:block;font-size:32px;line-height:1.35;font-variant-numeric:tabular-nums;color:var(--ink)}
+.ok{--tone:#00634c;--bg:#d9f6ea}.check{--tone:#8a5002;--bg:#fff0cb}.hold{--tone:#ae2f37;--bg:#ffeaeb}
+button strong{color:var(--tone,var(--ink))}
+table{width:100%;border-collapse:collapse;text-align:left;white-space:nowrap;font-size:14px;font-variant-numeric:tabular-nums}
+td,th{padding:13px 14px;border-top:1px solid #e5eaf3}td:first-child,th:first-child{padding-left:22px}th{background:#f6f8fc;font-size:13px;color:var(--sub)}td:last-child{white-space:normal;min-width:195px}
+td span,#fmt{background:var(--bg,#ecf0f8);color:var(--tone,var(--sub));padding:4px 9px;border-radius:5px;font-size:13px;font-weight:650}
+.overflow{overflow:auto}details{padding:15px 22px}summary{cursor:pointer}details p{margin:9px 0}
+footer{padding:10px 0 34px;flex-wrap:wrap;font-size:13px}#warn{color:#8e302a}
+@media(max-width:650px){nav span{order:3;width:100%}.stats button{padding:10px}.stats strong{font-size:24px}.bar{padding:13px}.pick,button,select{padding:9px 11px}section{padding:24px 0 18px}.actions{gap:6px}
+table,tbody,tr{display:block}thead{display:none}tr{padding:12px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px;align-items:center}td,td:first-child{border:0;padding:0}td:not(:last-child):before{content:attr(data-title);font-size:12px;color:var(--sub);margin-right:3px}td:last-child{width:100%}details{padding:14px}}
+</style>
+<header><nav><div class="brand"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#184ab7"/><path d="M8 9h18M8 16h10M8 23h5" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="m17 22 3 3 7-9" stroke="#80f4ce" fill="none" stroke-width="3" stroke-linecap="round"/></svg>迹检 <b>TraceSieve</b></div><span>● 本机处理 · 无文件上传 · 无追踪脚本</span><a href="#service">批量接入与报价</a></nav></header>
+<main>
+<section><div><h1>交付前，先找出需要返工的轨迹</h1><p>核对材料去重、失败记录、引用与子任务关联。报告只显示行号和问题。</p></div>
+<div class="actions"><button id="example">下载样例</button><button class="pick" id="pick">选择 JSONL 文件</button><input hidden type="file" accept=".jsonl,.ndjson,.txt" id="file"></div></section>
+<div class="panel">
+<div class="bar"><div class="row"><span id="msg" role="status"></span><span id="fmt"></span></div>
+<div class="row"><select id="rule" aria-label="检查标准"><option value="basic">基础 · 3 轮 / 1 来源</option><option value="plus">进阶 · 10 轮 / 3 来源</option></select><button id="reset">恢复演示</button></div></div>
+<div class="stats" id="stats"></div></div>
+<div class="panel">
+<div class="bar"><h2>返工清单</h2><div class="actions"><small id="range"></small><button id="export">导出完整报告 CSV ↓</button></div></div>
+<div class="overflow"><table><thead></thead><tbody></tbody></table></div>
+<div class="bar"><small id="tips"></small><div class="actions"><button id="prev">上一页</button><button id="next">下一页</button></div></div>
+</div>
+<details><summary>怎样准备文件？哪些情况需要人工复核？</summary>
+<p>选择 UTF-8 编码的 JSONL，最多 10 MB、2 万行。每行一条任务，先下载合成样例核对字段。文件不会写入浏览器存储，切回演示即可清除页面中的导入结果。</p>
+<p>基础格式含 id、task、agent、messages、calls、status、final。每一轮由一条有效 user 和一条 assistant 消息组成。调用含 tool、input、status、output。read、fetch、read_file、browse、get_page 或 document 为 true 的成功调用需填写 source、doc_id 与正文字符串。refs 可选。partial 或 failed 需说明 reason。</p>
+<p>来源按主机名或显式平台名计数，www 前缀忽略。相同正文在统一字符和空白后只计首次成功读取。建议材料及正文下限为基础 10 份 / 20 kB，进阶 30 份 / 60 kB。建议项不足仅提示复核。不同子域能否算独立平台、任务真伪、内容质量和授权需另行核实。</p>
+<p>自动识别 ATIF v2.0 合并版 JSONL，检查部分父子引用、步骤编号与工具结果。每条轨迹显示其首次出现行，用户步数单列。事件流请先合并。此功能不能替代官方格式校验器。</p>
+<p id="warn">只用有权处理的脱敏数据。疑似邮箱、手机号、密钥字段使用规则匹配，可能误报或漏报。本工具不会自动脱敏，也不会给出采购验收结论。</p></details>
+<details id="service"><summary>团队需要适配自己的字段或接入 CI？</summary>
+<p>单次试单参考价 599 元。按一套脱敏字段适配、交付本地检查脚本、用例与一轮同口径复测。每月多批交付可选规则维护，参考价 2,980 元/月，含一套格式、两次规则调整及回归报告。均需另行确认范围，不自动续费。</p>
+<p><a target="_blank" rel="noopener noreferrer" href="https://github.com/shn7338/TraceSieve/issues/new?title=Schema%20request&amp;body=请仅描述公开格式、预期检查项和批次数。不要粘贴真实数据、联系方式或凭据。">提交公开格式需求 ↗</a>　请仅写字段名、规则与批次，不要上传文件、联系方式或原始内容。项目由独立开发者使用 AI 辅助开发。</p></details>
+<footer>TraceSieve 1.0 · 迹检 <a href="https://github.com/shn7338/TraceSieve" rel="noreferrer">源代码与测试 ↗</a></footer>
+</main><script>
+const filled=v=>v!=null && (typeof v==='string'?!!v.trim():Array.isArray(v)?v.length>0:typeof v==='object'?Object.keys(v).length>0:true)
+const str=v=>typeof v==='string' && !!v.trim()
+const list=v=>Array.isArray(v)?v:[]
+const clean=v=>v.normalize('NFKC').replace(/\s+/gu,' ').trim()
+const utf8=new TextEncoder()
+const patterns=[
+ [/\b[A-Z0-9._%+-]{1,64}@[A-Z0-9.-]+\.[a-z]{2,}\b/i,'EMAIL'],
+ [/(?:^|[^\d])1[3-9]\d{9}(?!\d)/,'PHONE'],
+ [/(?:bearer\s+[a-z0-9._~-]{10,}|(?:sk-|ghp_|github_pat_)[A-Za-z0-9_-]{12,}|-----BEGIN [^\n]*PRIVATE KEY-----|"(?:password|access_token|api_key|secret|authorization)"\s*:\s*"[^"]{4,}")/i,'SECRET']
+]
+const issue={
+ INVALID:'JSON 损坏或不是对象',EMPTY:'空文件',ID:'缺少任务编号',DUP_ID:'同批次编号重复',TASK:'缺少任务描述或配置',
+ TURN:'有效对话轮数不足',DOC:'去重后材料偏少',SITE:'独立来源偏少',SIZE:'去重正文体积偏小',COPY:'同批其他任务含相同正文',
+ DUP:'单任务内有重复材料',STATUS:'任务状态缺失或未知',REASON:'缺少失败或部分成功原因',FINAL:'缺少最终结果',
+ CALL:'工具名称、输入或状态缺失',OUTPUT:'成功调用无输出',LINK:'引用未指向成功读取的材料',SOURCE:'成功材料缺来源或正文',
+ FAIL:'记录了未成功的调用',EMAIL:'疑似邮箱',PHONE:'疑似手机号',SECRET:'疑似凭据字段',PAIR:'对话顺序异常或内容不完整',
+ LINEAGE:'父子记录引用缺失或冲突',STEPS:'步骤数量或编号不一致',ACTION:'动作缺失、编号重复或引用异常',CHILD:'前台委派没有子轨迹引用，需核实',META:'不支持的格式或缺少 ATIF 元数据',
+ UNCERTAIN:'任务未正常完成',MISSING:'清单声明的记录缺失',NO_CALL:'没有工具记录',DOCID:'材料编号重复或缺失',UNKNOWN:'未识别的记录类型'
+}
+function item(line){
+ return {line,block:[],review:[],turns:0,docs:0,sources:0,bytes:0,failed:0,calls:0}
+}
+function mark(r,code,bad=true){
+ const a=bad?r.block:r.review
+ if(!a.includes(code))a.push(code)
+}
+function privacy(r,o){
+ const raw=JSON.stringify(o)
+ for(const [re,k] of patterns) if(re.test(raw))mark(r,k)
+}
+function unique(map,key,row,flag,bad=true){
+ if(map.has(key)){
+  mark(row,flag,bad)
+  mark(map.get(key),flag,bad)
+ }else map.set(key,row)
+}
+const states=['success','partial','failed']
+function checkTask(o,r,ids,docs,limits){
+ if(!str(o.id))mark(r,'ID')
+ else unique(ids,o.id.trim(),r,'DUP_ID')
+ if(!str(o.task)||!filled(o.agent)||typeof o.agent!=='object'||Array.isArray(o.agent))mark(r,'TASK')
+ let waiting=false
+ for(const m of list(o.messages)){
+  if(!str(m?.content)){mark(r,'PAIR');continue}
+  if(m.role==='user'){
+   if(waiting)mark(r,'PAIR')
+   waiting=true
+  }else if(m.role==='assistant'){
+   if(waiting){r.turns++;waiting=false}
+   else mark(r,'PAIR')
+  }else if(!['tool','system'].includes(m.role))mark(r,'PAIR')
+ }
+ if(waiting)mark(r,'PAIR')
+ if(r.turns<limits.turns)mark(r,'TURN')
+ const sources=new Set(),seen=new Set(),refs=new Set(),docids=new Set()
+ if(!states.includes(o.status))mark(r,'STATUS')
+ if(['partial','failed'].includes(o.status)){
+  mark(r,'UNCERTAIN',false)
+  if(!str(o.reason))mark(r,'REASON')
+ }
+ if(o.status!=='failed'&&!str(o.final))mark(r,'FINAL')
+ if(!list(o.calls).length)mark(r,'NO_CALL')
+ for(const c of list(o.calls)){
+  r.calls++
+  if(!str(c?.tool)||c.input==null||!states.includes(c.status))mark(r,'CALL')
+  if(c?.status==='failed'||c?.status==='partial'){
+   r.failed++
+   if(!str(c.reason))mark(r,'REASON')
+   mark(r,'FAIL',false)
+   continue
+  }
+  if(c?.status!=='success')continue
+  if(!filled(c.output))mark(r,'OUTPUT')
+  if(!c.document && !/^(read|fetch|read_file|browse|get_page)$/i.test(c.tool||''))continue
+  if(!str(c.doc_id)||docids.has(c.doc_id.trim()))mark(r,'DOCID')
+  else docids.add(c.doc_id.trim())
+  if(!str(c.source)||!str(c.output)){mark(r,'SOURCE');continue}
+  const body=clean(c.output)
+  if(!body){mark(r,'SOURCE');continue}
+  if(str(c.doc_id))refs.add(c.doc_id.trim())
+  if(seen.has(body)){mark(r,'DUP',false);continue}
+  seen.add(body)
+  let site=c.source.trim().toLowerCase()
+  if(site.includes('://')){
+   try{site=new URL(site).hostname.replace(/^www\./,'')}catch{site=''}
+  }
+  if(site)sources.add(site)
+  else mark(r,'SOURCE')
+  r.bytes+=utf8.encode(body).length
+  unique(docs,body,r,'COPY',false)
+ }
+ if(o.refs!=null&&(!Array.isArray(o.refs)||o.refs.some(id=>!str(id)||!refs.has(id.trim()))))mark(r,'LINK')
+ r.docs=seen.size;r.sources=sources.size
+ if(r.sources<limits.sites)mark(r,'SITE')
+ if(r.docs<limits.docs)mark(r,'DOC',false)
+ if(r.bytes<limits.kb*1000)mark(r,'SIZE',false)
+}
+function atif(records,rows){
+ const groups=new Map(), manifest=new Set()
+ const id=(s,t)=>JSON.stringify([s,t])
+ const group=(s,t,n)=>{
+  const k=id(s,t)
+  if(!groups.has(k)){
+   const row=item(n)
+   rows.push(row)
+   groups.set(k,{row,s,t,actions:new Map(),steps:new Set(),children:new Set()})
+  }
+  return groups.get(k)
+ }
+ let meta=false
+ for(const [n,o] of records){
+  if(o.type==='meta'&&!meta&&o.meta?.schema_version==='ATIF-v2.0'&&o.meta.document_type==='trajectories'){
+   meta=true
+   for(const t of list(o.meta.manifest?.trajectories))manifest.add(id(t?.session_id,t?.trajectory_id))
+   const r=item(n);privacy(r,o);if(r.block.length)rows.push(r)
+   continue
+  }
+  if(['session','extension'].includes(o.type)){
+   const r=item(n);privacy(r,o);if(r.block.length)rows.push(r)
+   continue
+  }
+  if(!['trajectory','step'].includes(o.type)||!str(o.session_id)||!str(o.trajectory_id)){
+   const r=item(n);mark(r,'UNKNOWN');rows.push(r);continue
+  }
+  const g=group(o.session_id,o.trajectory_id,n),r=g.row
+  privacy(r,o)
+  if(o.type==='trajectory'){
+   if(g.info)mark(r,'DUP_ID')
+   g.info=o.trajectory
+   for(const t of list(g.info?.child_trajectory_ids))g.children.add(t)
+   if(g.info?.status!=='completed')mark(r,'UNCERTAIN',false)
+   continue
+  }
+  const st=o.step
+  if(!Number.isSafeInteger(st?.step_id)||g.steps.has(st.step_id)){mark(r,'STEPS');continue}
+  g.steps.add(st.step_id)
+  if(st.source==='user')r.turns++
+  const local=new Set()
+  for(const a of list(st.actions)){
+   r.calls++
+   if(!str(a?.action_id)||g.actions.has(a.action_id)){mark(r,'ACTION');continue}
+   local.add(a.action_id);g.actions.set(a.action_id,a)
+   for(const t of list(a.child_trajectory_ids))g.children.add(t)
+   if(a.error){r.failed++;mark(r,'FAIL',false)}
+   else if(a.type==='tool'&&!filled(a.output)&&!list(a.child_trajectory_ids).length)mark(r,'OUTPUT',false)
+   if(a.name==='spawn_subagent'&&a.arguments?.background!==true&&!list(a.child_trajectory_ids).length)mark(r,'CHILD',false)
+  }
+  for(const part of list(st.content))if(part?.type==='action'&&!local.has(part.action_id))mark(r,'ACTION')
+ }
+ if(!meta||!groups.size||[...manifest].some(k=>!groups.has(k))){
+  const r=item(records[0]?.[0]||1);mark(r,!meta?'META':'MISSING');rows.unshift(r)
+ }
+ for(const {row:r,info:t,steps,s,t:tid,children} of groups.values()){
+  if(!t){mark(r,'MISSING');continue}
+  if((t.step_count!=null&&t.step_count!==steps.size)||(t.first_step_id!=null&&[...steps].some(n=>n<t.first_step_id||n>=t.first_step_id+steps.size)))mark(r,'STEPS')
+  if(t.parent_trajectory_id!=null){
+   const p=groups.get(id(s,t.parent_trajectory_id))
+   if(!p?.info||tid===t.parent_trajectory_id||t.parent_step_id!=null&&!p.steps.has(t.parent_step_id))mark(r,'LINEAGE')
+   if(t.parent_action_id!=null){
+    const a=p?.actions.get(t.parent_action_id)
+    if(!a||list(a.child_trajectory_ids).length&&!a.child_trajectory_ids.includes(tid))mark(r,'LINEAGE')
+   }
+  }
+  for(const c of children)if(c===tid||groups.get(id(s,c))?.info?.parent_trajectory_id!==tid)mark(r,'LINEAGE')
+ }
+}
+function audit(raw,preset='basic'){
+ const records=[],rows=[]
+ const lines=raw.replace(/^\uFEFF/,'').split(/\r?\n/)
+ for(const [i,x] of lines.entries()){
+  if(!x.trim())continue
+  try{
+   const o=JSON.parse(x)
+   if(!o||typeof o!=='object'||Array.isArray(o))throw Error()
+   records.push([i+1,o])
+  }catch{const r=item(i+1);mark(r,'INVALID');rows.push(r)}
+ }
+ const format=records.some(([,o])=>o.type==='meta'||o.trajectory_id!=null&&['step','trajectory'].includes(o.type))?'atif':'fetch'
+ if(format==='atif')atif(records,rows)
+ else{
+  const ids=new Map(),docs=new Map()
+  const limits=typeof preset==='object'?preset:preset==='plus'?{turns:10,docs:30,sites:3,kb:60}:{turns:3,docs:10,sites:1,kb:20}
+  for(const [n,o] of records){
+   const r=item(n)
+   privacy(r,o);checkTask(o,r,ids,docs,limits)
+   rows.push(r)
+  }
+ }
+ if(!rows.length){const r=item(1);mark(r,'EMPTY');rows.push(r)}
+ rows.sort((a,b)=>a.line-b.line)
+ for(const r of rows)r.grade=r.block.length?'hold':r.review.length?'check':'ok'
+ return {format,rows}
+}
+function sample(){
+ const task=(id,count)=>({id,task:'核对模拟仓库的存量与预留',agent:{name:'demo',version:1},messages:['汇总可用数','分开显示预留','给出复核依据'].flatMap((s,i)=>[{role:'user',content:s},{role:'assistant',content:'已完成第'+(i+1)+'项模拟核对'}]),
+ calls:Array.from({length:count},(_,i)=>({tool:'fetch',input:{doc:i},source:'https://depot'+(i%3)+'.example.org/log/'+i,doc_id:'d'+i,output:Array.from({length:70},(_,j)=>id+'-库'+i+'-位'+j+' / 在库 '+(i+j+2)+' / 预留 '+i).join('\n'),status:'success'})),status:'success',final:'汇总见合成库位记录',refs:['d0']})
+ const a=task('A',10),b=task('B',4),c=task('C',10),d=task('D',2),e=task('E',10)
+ b.calls.push({...b.calls[0],doc_id:'d4'})
+ c.calls.push({tool:'read',input:'inventory',status:'failed',reason:'timeout'})
+ d.refs=['missing'];d.messages.length=4;d.calls[0].output='demo@example.org'
+ e.calls[0].output=''
+ return [a,b,c,d,e].map(t=>JSON.stringify(t)).join('\n')
+}
+
+const $=s=>document.querySelector(s)
+const grade={all:'全部',ok:'通过',check:'复核',hold:'拦下'}
+let raw='',data,filter='all',page=0,demo=true
+function run(){
+ data=audit(raw,$('#rule').value);filter='all';page=0
+ $('#msg').className='';$('#msg').textContent=demo?'合成演示 · 含故意错误':'本地文件 · 检查完成'
+ $('#fmt').textContent=data.format==='atif'?'ATIF v2.0':'Fetching JSONL'
+ $('#rule').hidden=data.format==='atif'
+ draw()
+}
+function draw(){
+ const a=data.format==='atif',rows=data.rows,sel=rows.filter(r=>filter==='all'||r.grade===filter)
+ $('#stats').innerHTML=Object.entries(grade).map(([k,v])=>'<button aria-pressed="'+(k===filter)+'" data-g="'+k+'" class="'+k+(k===filter?' on':'')+'">'+v+'<strong>'+(k==='all'?rows.length:rows.filter(r=>r.grade===k).length)+'</strong></button>').join('')
+ const h=a?['行','状态','用户步','动作','错误','原因']:['行','状态','轮次','来源','材料','kB','失败','原因']
+ $('thead').innerHTML='<tr>'+h.map(x=>'<th>'+x+'</th>').join('')+'</tr>'
+ const off=page*20
+ $('tbody').innerHTML=sel.slice(off,off+20).map(r=>{
+ const vals=[r.line,'<span class="'+r.grade+'">'+grade[r.grade]+'</span>',r.turns,...(a?[r.calls]:[r.sources,r.docs,(r.bytes/1000).toFixed(1)]),r.failed,r.block.concat(r.review).map(k=>issue[k]).join(' · ')||'未发现规则异常']
+ return '<tr>'+vals.map((v,i)=>'<td data-title="'+(i===1?'':h[i])+'">'+v+'</td>').join('')+'</tr>'}).join('')||'<tr><td colspan="'+h.length+'">此分类暂无记录</td></tr>'
+ $('#range').textContent=sel.length?(off+1)+'–'+Math.min(off+20,sel.length)+' / '+sel.length:'0 条'
+ $('#prev').disabled=!page;$('#next').disabled=off+20>=sel.length
+ $('#tips').textContent=a?'按轨迹首次出现的行号定位 · 不校验完整规范':'材料按有效正文去重 · 失败调用保留供复核'
+}
+function download(name,txt){
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/plain;charset=utf-8'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+}
+$('#stats').onclick=e=>{const b=e.target.closest('button');if(b){filter=b.dataset.g;page=0;draw()}}
+$('#prev').onclick=()=>{page--;draw()};$('#next').onclick=()=>{page++;draw()}
+$('#rule').onchange=run
+$('#example').onclick=()=>download('synthetic.jsonl',sample())
+$('#pick').onclick=()=>$('#file').click()
+$('#file').onchange=async e=>{
+ const f=e.target.files[0];if(!f)return;e.target.value=''
+ try{
+  if(f.size>10000000)throw Error()
+  const t=new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer())
+  if(t.split('\n').length>20001||t.includes('\0'))throw Error()
+  raw=t;demo=false;run()
+ }catch{
+  raw='';demo=false;run();$('#msg').className='error';$('#msg').textContent='未载入 · 请检查 UTF-8、10 MB 和 2 万行限制，或文件结构'
+ }
+}
+$('#reset').onclick=()=>{demo=true;raw=sample();$('#rule').value='basic';run()}
+$('#export').onclick=()=>download('tracesieve-'+(demo?'demo':'local')+'.csv','\uFEFF模式,行号,状态,轮次或用户步,动作,材料,来源,字节,失败,拦截码,提示码,说明\r\n'+data.rows.map(r=>[data.format,r.line,grade[r.grade],r.turns,r.calls,r.docs,r.sources,r.bytes,r.failed,r.block.join('|'),r.review.join('|'),r.block.concat(r.review).map(k=>issue[k]).join(' / ')].join(',')).join('\r\n'))
+$('#reset').click()
+</script></html>

@@ -1,0 +1,112 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>迹检 · TraceSieve | Agent 轨迹交付预检</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#122944;--sub:#556882;--line:#dae2ed;--green:#006a56;--blue:#2355c2}
+body{margin:0;font:15px/1.6 "Segoe UI","Microsoft YaHei",sans-serif;color:var(--ink);background:#f4f7fc}
+main,nav{width:min(1100px,92%);margin:auto}
+header{background:white;border-bottom:1px solid var(--line)}
+nav,section,.row,.actions,footer,.bar{display:flex;align-items:center;justify-content:space-between;gap:12px}
+nav{min-height:68px;flex-wrap:wrap;padding:10px 0}
+.brand{font-size:19px;font-weight:720;display:flex;align-items:center;gap:10px}
+.brand b,nav span{font-size:13px;letter-spacing:.04em}
+nav span{color:var(--green)}
+nav a,summary,a{color:var(--blue);font-weight:600;text-underline-offset:4px}
+h1,h2,p{margin:0}h1{font-size:clamp(26px,3.1vw,36px);letter-spacing:-.03em;line-height:1.32;margin-bottom:10px}
+h2{font-size:19px}p,small,footer{color:var(--sub)}small{font-size:13px}
+section{padding:36px 0 26px;flex-wrap:wrap}
+button,select,.pick{border:1px solid #bccbe0;background:white;border-radius:8px;padding:9px 14px;color:var(--ink);font:600 14px/1.45 inherit;font-family:inherit;font-size:14px;line-height:1.45;font-weight:600;cursor:pointer}
+select{max-width:100%}
+button:hover,.pick:hover{border-color:var(--blue);color:var(--blue)}.pick{background:#184ab7;color:white;border-color:#184ab7;padding:12px 24px}.pick:hover{background:#113c9b;color:white}
+.actions,.row{flex-wrap:wrap;justify-content:flex-start;gap:8px}
+.panel,details{border:1px solid var(--line);background:white;border-radius:14px;overflow:hidden;margin-bottom:18px}
+.bar{padding:16px 22px;flex-wrap:wrap}
+#msg{font-weight:600;color:var(--blue);overflow-wrap:anywhere}#msg.error{color:#a72c29}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line)}
+.stats button{border:0;border-radius:0;border-right:1px solid var(--line);padding:15px 24px;text-align:left;color:var(--sub);box-shadow:inset 0 -3px transparent}
+.stats button.on{background:#f1f6ff;box-shadow:inset 0 -3px var(--blue)}
+.stats button:last-child{border-right:0}
+strong{display:block;font-size:32px;line-height:1.35;font-variant-numeric:tabular-nums;color:var(--ink)}
+.ok{--tone:#00634c;--bg:#d9f6ea}.check{--tone:#8a5002;--bg:#fff0cb}.hold{--tone:#ae2f37;--bg:#ffeaeb}
+button strong{color:var(--tone,var(--ink))}
+table{width:100%;border-collapse:collapse;text-align:left;white-space:nowrap;font-size:14px;font-variant-numeric:tabular-nums}
+td,th{padding:13px 14px;border-top:1px solid #e5eaf3}td:first-child,th:first-child{padding-left:22px}th{background:#f6f8fc;font-size:13px;color:var(--sub)}td:last-child{white-space:normal;min-width:195px}
+td span,#fmt{background:var(--bg,#ecf0f8);color:var(--tone,var(--sub));padding:4px 9px;border-radius:5px;font-size:13px;font-weight:650}
+.overflow{overflow:auto}details{padding:15px 22px}summary{cursor:pointer}details p{margin:9px 0}
+footer{padding:10px 0 34px;flex-wrap:wrap;font-size:13px}#warn{color:#8e302a}
+@media(max-width:650px){nav span{order:3;width:100%}.stats button{padding:10px}.stats strong{font-size:24px}.bar{padding:13px}.pick,button,select{padding:9px 11px}section{padding:24px 0 18px}.actions{gap:6px}
+table,tbody,tr{display:block}thead{display:none}tr{padding:12px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px;align-items:center}td,td:first-child{border:0;padding:0}td:not(:last-child):before{content:attr(data-title);font-size:12px;color:var(--sub);margin-right:3px}td:last-child{width:100%}details{padding:14px}}
+</style>
+<header><nav><div class="brand"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#184ab7"/><path d="M8 9h18M8 16h10M8 23h5" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="m17 22 3 3 7-9" stroke="#80f4ce" fill="none" stroke-width="3" stroke-linecap="round"/></svg>迹检 <b>TraceSieve</b></div><span>● 本机处理 · 无文件上传 · 无追踪脚本</span><a href="#service">批量接入与报价</a></nav></header>
+<main>
+<section><div><h1>交付前，先找出需要返工的轨迹</h1><p>核对材料去重、失败记录、引用与子任务关联。报告只显示行号和问题。</p></div>
+<div class="actions"><button id="example">下载样例</button><button class="pick" id="pick">选择 JSONL 文件</button><input hidden type="file" accept=".jsonl,.ndjson,.txt" id="file"></div></section>
+<div class="panel">
+<div class="bar"><div class="row"><span id="msg" role="status"></span><span id="fmt"></span></div>
+<div class="row"><select id="rule" aria-label="检查标准"><option value="basic">基础 · 3 轮 / 1 来源</option><option value="plus">进阶 · 10 轮 / 3 来源</option></select><button id="reset">恢复演示</button></div></div>
+<div class="stats" id="stats"></div></div>
+<div class="panel">
+<div class="bar"><h2>返工清单</h2><div class="actions"><small id="range"></small><button id="export">导出完整报告 CSV ↓</button></div></div>
+<div class="overflow"><table><thead></thead><tbody></tbody></table></div>
+<div class="bar"><small id="tips"></small><div class="actions"><button id="prev">上一页</button><button id="next">下一页</button></div></div>
+</div>
+<details><summary>怎样准备文件？哪些情况需要人工复核？</summary>
+<p>选择 UTF-8 编码的 JSONL，最多 10 MB、2 万行。每行一条任务，先下载合成样例核对字段。文件不会写入浏览器存储，切回演示即可清除页面中的导入结果。</p>
+<p>基础格式含 id、task、agent、messages、calls、status、final。每一轮由一条有效 user 和一条 assistant 消息组成。调用含 tool、input、status、output。read、fetch、read_file、browse、get_page 或 document 为 true 的成功调用需填写 source、doc_id 与正文字符串。refs 可选。partial 或 failed 需说明 reason。</p>
+<p>来源按主机名或显式平台名计数，www 前缀忽略。相同正文在统一字符和空白后只计首次成功读取。建议材料及正文下限为基础 10 份 / 20 kB，进阶 30 份 / 60 kB。建议项不足仅提示复核。不同子域能否算独立平台、任务真伪、内容质量和授权需另行核实。</p>
+<p>自动识别 ATIF v2.0 合并版 JSONL，检查部分父子引用、步骤编号与工具结果。每条轨迹显示其首次出现行，用户步数单列。事件流请先合并。此功能不能替代官方格式校验器。</p>
+<p id="warn">只用有权处理的脱敏数据。疑似邮箱、手机号、密钥字段使用规则匹配，可能误报或漏报。本工具不会自动脱敏，也不会给出采购验收结论。</p></details>
+<details id="service"><summary>团队需要适配自己的字段或接入 CI？</summary>
+<p>单次试单参考价 599 元。按一套脱敏字段适配、交付本地检查脚本、用例与一轮同口径复测。每月多批交付可选规则维护，参考价 2,980 元/月，含一套格式、两次规则调整及回归报告。均需另行确认范围，不自动续费。</p>
+<p><a target="_blank" rel="noopener noreferrer" href="https://github.com/shn7338/TraceSieve/issues/new?title=Schema%20request&amp;body=请仅描述公开格式、预期检查项和批次数。不要粘贴真实数据、联系方式或凭据。">提交公开格式需求 ↗</a>　请仅写字段名、规则与批次，不要上传文件、联系方式或原始内容。项目由独立开发者使用 AI 辅助开发。</p></details>
+<footer>TraceSieve 1.0 · 迹检 <a href="https://github.com/shn7338/TraceSieve" rel="noreferrer">源代码与测试 ↗</a></footer>
+</main><script>
+/* ENGINE */
+const $=s=>document.querySelector(s)
+const grade={all:'全部',ok:'通过',check:'复核',hold:'拦下'}
+let raw='',data,filter='all',page=0,demo=true
+function run(){
+ data=audit(raw,$('#rule').value);filter='all';page=0
+ $('#msg').className='';$('#msg').textContent=demo?'合成演示 · 含故意错误':'本地文件 · 检查完成'
+ $('#fmt').textContent=data.format==='atif'?'ATIF v2.0':'Fetching JSONL'
+ $('#rule').hidden=data.format==='atif'
+ draw()
+}
+function draw(){
+ const a=data.format==='atif',rows=data.rows,sel=rows.filter(r=>filter==='all'||r.grade===filter)
+ $('#stats').innerHTML=Object.entries(grade).map(([k,v])=>'<button aria-pressed="'+(k===filter)+'" data-g="'+k+'" class="'+k+(k===filter?' on':'')+'">'+v+'<strong>'+(k==='all'?rows.length:rows.filter(r=>r.grade===k).length)+'</strong></button>').join('')
+ const h=a?['行','状态','用户步','动作','错误','原因']:['行','状态','轮次','来源','材料','kB','失败','原因']
+ $('thead').innerHTML='<tr>'+h.map(x=>'<th>'+x+'</th>').join('')+'</tr>'
+ const off=page*20
+ $('tbody').innerHTML=sel.slice(off,off+20).map(r=>{
+ const vals=[r.line,'<span class="'+r.grade+'">'+grade[r.grade]+'</span>',r.turns,...(a?[r.calls]:[r.sources,r.docs,(r.bytes/1000).toFixed(1)]),r.failed,r.block.concat(r.review).map(k=>issue[k]).join(' · ')||'未发现规则异常']
+ return '<tr>'+vals.map((v,i)=>'<td data-title="'+(i===1?'':h[i])+'">'+v+'</td>').join('')+'</tr>'}).join('')||'<tr><td colspan="'+h.length+'">此分类暂无记录</td></tr>'
+ $('#range').textContent=sel.length?(off+1)+'–'+Math.min(off+20,sel.length)+' / '+sel.length:'0 条'
+ $('#prev').disabled=!page;$('#next').disabled=off+20>=sel.length
+ $('#tips').textContent=a?'按轨迹首次出现的行号定位 · 不校验完整规范':'材料按有效正文去重 · 失败调用保留供复核'
+}
+function download(name,txt){
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/plain;charset=utf-8'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+}
+$('#stats').onclick=e=>{const b=e.target.closest('button');if(b){filter=b.dataset.g;page=0;draw()}}
+$('#prev').onclick=()=>{page--;draw()};$('#next').onclick=()=>{page++;draw()}
+$('#rule').onchange=run
+$('#example').onclick=()=>download('synthetic.jsonl',sample())
+$('#pick').onclick=()=>$('#file').click()
+$('#file').onchange=async e=>{
+ const f=e.target.files[0];if(!f)return;e.target.value=''
+ try{
+  if(f.size>10000000)throw Error()
+  const t=new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer())
+  if(t.split('\n').length>20001||t.includes('\0'))throw Error()
+  raw=t;demo=false;run()
+ }catch{
+  raw='';demo=false;run();$('#msg').className='error';$('#msg').textContent='未载入 · 请检查 UTF-8、10 MB 和 2 万行限制，或文件结构'
+ }
+}
+$('#reset').onclick=()=>{demo=true;raw=sample();$('#rule').value='basic';run()}
+$('#export').onclick=()=>download('tracesieve-'+(demo?'demo':'local')+'.csv','\uFEFF模式,行号,状态,轮次或用户步,动作,材料,来源,字节,失败,拦截码,提示码,说明\r\n'+data.rows.map(r=>[data.format,r.line,grade[r.grade],r.turns,r.calls,r.docs,r.sources,r.bytes,r.failed,r.block.join('|'),r.review.join('|'),r.block.concat(r.review).map(k=>issue[k]).join(' / ')].join(',')).join('\r\n'))
+$('#reset').click()
+</script></html>
